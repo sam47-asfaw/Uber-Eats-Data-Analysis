@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Uber Eats restaurant explorer</title>
+<meta name="claude:search" content="An interactive map of 58,000 Uber Eats restaurants in 19 US states and territories. Pick a cuisine or state to see where the restaurants are, which are rated best, what they charge and what is on their menus. Bright yellow page with a dotted US map; a restaurant finder or food delivery data explorer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1608);--ink:light-dark(#1d1703,#fbf3dc);--soft:light-dark(#675f48,#c0b592);--line:light-dark(#e7e0cb,#40371d);--field:light-dark(#ffc91f,#322705);--land:light-dark(#f2b400,#54430f);--edge:light-dark(#ffc91f,#322705);--dot:light-dark(#b3200e,#ffc91f);--bar:light-dark(#c42a14,#f0b41c);--hit:light-dark(#fff4d0,#2f270f);--fsoft:light-dark(#4d3f08,#dccb95)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.4vw,46px) max(5vw,16px)}.in{max-width:1200px;margin:auto}
+header{background:var(--field)}h1{font-size:clamp(33px,4.9vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}h2{font-size:23px;line-height:1.15;font-weight:700;margin:0 0 2px}p{margin:0 0 14px;max-width:66ch}
+.sub{color:var(--soft);font-size:15px;margin-bottom:12px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;margin-top:16px}label{display:block;font-weight:700;font-size:14px;margin-bottom:4px}
+select{height:48px;min-width:200px;max-width:100%;font:inherit;font-weight:500;padding:0 12px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink)}
+.reset{height:48px;border:0;background:none;color:inherit;font:inherit;font-weight:500;text-decoration:underline;cursor:pointer;padding:0 4px}:focus-visible{outline:3px solid #1d6fe0;outline-offset:2px}
+.stat{display:flex;flex-wrap:wrap;gap:8px 48px;margin:20px 0 4px}.stat b{display:block;font-weight:800;font-size:38px;line-height:1.1;letter-spacing:-.02em}.stat span{color:var(--fsoft);font-size:15px}
+#map{display:block;width:100%;margin-top:8px}#map path{cursor:pointer}#map path:hover{fill-opacity:.8}#map circle{pointer-events:none}
+.maptx{font-size:14px;color:var(--fsoft);margin:6px 0 0}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,5vw,64px)}
+ol,ul{list-style:none;margin:0;padding:0}.r li{display:grid;grid-template-columns:3.1em minmax(0,1fr) auto;gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--line);line-height:1.3}.r b{font-weight:800;font-size:22px}.r span span,.r em{display:block;color:var(--soft);font-size:14px;font-style:normal}.r em{text-align:right;color:var(--ink)}
+.z{font-variant-numeric:tabular-nums}.z li{display:grid;grid-template-columns:5.6em 1fr;gap:12px;align-items:center;min-height:37px;border-top:1px solid var(--line)}.z i{display:flex;align-items:center;gap:8px;font-style:normal;white-space:nowrap}
+u{display:block;height:15px;background:var(--bar);border-radius:0 4px 4px 0;flex:none}
+.alt{background:light-dark(#fff8e3,#231c0a)}.p button{display:grid;grid-template-columns:minmax(0,11em) 1fr;gap:12px;width:100%;align-items:center;min-height:32px;border:0;background:none;color:inherit;font:inherit;font-size:15px;line-height:1.15;text-align:left;cursor:pointer;border-radius:4px;padding:0 6px;font-variant-numeric:tabular-nums}.p button:hover,.p [aria-pressed=true]{background:var(--hit)}.p [aria-pressed=true]{font-weight:700}.p i{display:flex;align-items:center;gap:8px;font-style:normal}
+.m li{display:grid;grid-template-columns:minmax(0,1fr) auto 4.4em;gap:14px;padding:9px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.m b{text-align:right;font-weight:700}.m span+span{color:var(--soft);font-size:15px}
+#tip{position:fixed;pointer-events:none;background:#fff;color:#1d1703;padding:7px 11px;border-radius:6px;font-size:14px;line-height:1.35;box-shadow:0 6px 20px #0006;z-index:5;max-width:250px}
+footer{font-size:14px;color:var(--soft);border-top:1px solid var(--line)}footer p{max-width:95ch;margin:0}a{color:inherit}.none{padding:12px 0;color:var(--soft)}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}.ctl>div{flex:1 1 150px}select{width:100%;min-width:0}}
+</style></head><body>
+<header class="band"><div class="in"><h1 id="title"></h1><p>A look at 58,000 Uber Eats restaurants. Pick a cuisine, or click a state on the map, and everything below follows.</p>
+<div class="ctl"><div><label for="cui">Cuisine</label><select id="cui"></select></div><div><label for="st">State</label><select id="st"></select></div><button class="reset" id="reset">Show everything</button></div>
+<div class="stat"><div><b id="s1"></b><span>restaurants</span></div><div><b id="s2"></b><span>of rated ones score 4.5 or more</span></div><div><b id="s3"></b><span>typical menu item</span></div></div>
+<svg id="map" role="img" aria-label="Map of restaurants by zip code"></svg><p class="maptx">One dot per zip code, larger where there are more restaurants. The empty states aren't in the dataset. It was collected from only part of the country, and almost half of it is Texas.</p></div></header>
+<main class="band"><div class="in two"><section><h2>Highest rated</h2><p class="sub">A place needs both a high score and plenty of ratings</p><ol class="r" id="top"></ol></section>
+<section><h2>Best zip codes</h2><p class="sub">Restaurants scoring 4.5 or more, and their share of all rated ones there</p><ol class="z" id="zips"></ol></section></div></main>
+<section class="band alt"><div class="in two"><section><h2>What a menu item costs</h2><p class="sub" id="psub"></p><div class="p" id="prices"></div></section>
+<section><h2>Most common menu items</h2><p class="sub" id="isub"></p><ul class="m" id="items"></ul></section></div></section>
+<footer class="band"><div class="in"><p>Pricier restaurants aren't rated better: the typical score is 4.6 at $, $$ and $$$ alike. Shops such as 7-Eleven and CVS are left out. Restaurants choose their own cuisine tags and can have several. Data: <a href="https://www.kaggle.com/datasets/ahmedshahriarsakib/uber-eats-usa-restaurants-menus">Uber Eats USA Restaurants and Menus</a> on Kaggle, last updated in November 2023. This page isn't affiliated with Uber. Map outlines: US Census Bureau.</p></div></footer>
+<div id="tip" hidden></div>
+<script src="data.js"></script><script src="states.js"></script>
+<script>{
+const $=i=>document.getElementById(i),{zips:Z,restaurants:R,cuisines:C}=DATA,el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},n0=x=>x.toLocaleString('en-US'),usd=v=>v==null?'–':'$'+v.toFixed(2);
+// zip: [code, lat, lng, state]; cuisine zips: [zip index, restaurants, rated, scoring 4.5+]
+const NAME={AL:'Alabama',AR:'Arkansas',DC:'Washington, DC',ID:'Idaho',IL:'Illinois',MD:'Maryland',MN:'Minnesota',OH:'Ohio',OR:'Oregon',PR:'Puerto Rico',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WI:'Wisconsin',WV:'West Virginia',WY:'Wyoming'};
+let cui=0,st='';const tot={};for(const[z,n]of C[0].zips)tot[Z[z][3]]=(tot[Z[z][3]]||0)+n;
+C.forEach((c,i)=>$('cui').add(new Option(c.name,i)));$('st').add(new Option('All states',''));Object.keys(tot).sort((a,b)=>(NAME[a]||a)<(NAME[b]||b)?-1:1).forEach(s=>$('st').add(new Option(`${NAME[s]||s} (${n0(tot[s])})`,s)));
+const tip=$('tip'),hide=()=>tip.hidden=true,show=(e,t)=>{tip.textContent=t;tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-r.width-8,e.clientX+14))+'px';tip.style.top=(e.clientY-r.height-12<4?e.clientY+18:e.clientY-r.height-12)+'px'};
+// Albers equal-area projection, the usual look for a US map
+const rad=Math.PI/180,p1=29.5*rad,p2=45.5*rad,nn=(Math.sin(p1)+Math.sin(p2))/2,cc=Math.cos(p1)**2+2*nn*Math.sin(p1),r0=Math.sqrt(cc-2*nn*Math.sin(38*rad))/nn,proj=(x,y)=>{const r=Math.sqrt(cc-2*nn*Math.sin(y*rad))/nn,t=nn*(x+96)*rad;return[r*Math.sin(t),r0-r*Math.cos(t)]};
+const main=STATES.filter(s=>s.every(p=>p[0]>-125.5&&p[0]<-66&&p[1]>24)),shapes=main.map(s=>s.map(p=>proj(...p)));
+let x0=9,x1=-9,y0=9,y1=-9;for(const s of shapes)for(const[x,y]of s){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+const inside=(p,s)=>{let c=false;for(let i=0,j=s.length-1;i<s.length;j=i++)if(s[i][1]>p[1]!==s[j][1]>p[1]&&p[0]<(s[j][0]-s[i][0])*(p[1]-s[i][1])/(s[j][1]-s[i][1])+s[i][0])c=!c;return c};
+// Name each outline by the state most of its zip codes belong to
+const owner=shapes.map(s=>{const m={};for(const z of Z)if(inside(proj(z[2],z[1]),s))m[z[3]]=(m[z[3]]||0)+1;const t=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];return t&&t[1]>=2?t[0]:null});
+const cells=()=>C[cui].zips.filter(c=>!st||Z[c[0]][3]===st);
+function map(){const s=$('map'),W=s.clientWidth,k=W/(x1-x0),H=(y1-y0)*k,X=x=>(x-x0)*k,Y=y=>(y1-y)*k;s.setAttribute('height',Math.round(H));const f=cui?1.7:1;
+ s.innerHTML=shapes.map((q,i)=>`<path data-i="${i}" d="M${q.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')}Z" fill="var(--land)" stroke="${owner[i]&&owner[i]===st?'var(--ink)':'var(--edge)'}" stroke-width="${owner[i]&&owner[i]===st?2.5:1.2}"/>`).join('')+cells().map(([z,n])=>{const[a,b]=proj(Z[z][2],Z[z][1]);return a<x0||a>x1||b<y0||b>y1?'':`<circle cx="${X(a).toFixed(1)}" cy="${Y(b).toFixed(1)}" r="${(Math.sqrt(n*f)*W/2600+W/1100).toFixed(1)}" fill="var(--dot)" fill-opacity=".6"/>`}).join('');
+ s.onclick=e=>{const o=owner[e.target.dataset.i];if(o){st=st===o?'':o;all()}};
+ s.onpointermove=e=>{const i=e.target.dataset.i;if(i==null)return hide();const o=owner[i];if(!o)return show(e,'Not in the dataset');let n=0;for(const c of C[cui].zips)if(Z[c[0]][3]===o)n+=c[1];show(e,`${NAME[o]||o}: ${n0(n)} ${n===1?'restaurant':'restaurants'}`)};s.onpointerleave=hide}
+function all(){hide();$('cui').value=cui;$('st').value=st;const c=C[cui],L=cells(),sum=i=>L.reduce((a,x)=>a+x[i],0),S=c.states[st]||{price:null,top:[]},where=st?NAME[st]||st:'',low=cui?c.name:'';
+ $('title').textContent=!cui&&!st?'Where the good takeout is':(low||'Restaurants')+(st?' in '+where:', mapped');
+ $('s1').textContent=n0(sum(1));$('s2').textContent=sum(2)?Math.round(sum(3)/sum(2)*100)+'%':'–';$('s3').textContent=usd(S.price);
+ $('top').replaceChildren(...(S.top.length?S.top.map(i=>{const r=R[i],l=el('li'),d=el('span','',r[0]);d.append(el('span','',`${st?'':r[1]+' '}${r[2]}, ${n0(r[4])}${r[4]>=500?'+':''} ratings`));l.append(el('b','',r[3].toFixed(1)),d,el('em','',r[5]==null?'':usd(r[5])+' an item'));return l}):[el('li','none','No rated restaurants match.')]));
+ const T=L.filter(x=>x[3]>0).sort((a,b)=>b[3]-a[3]||b[3]/b[2]-a[3]/a[2]).slice(0,12),mx=T[0]?.[3]||1;
+ $('zips').replaceChildren(...(T.length?T.map(x=>{const l=el('li'),i=el('i'),u=el('u');u.style.width=`calc((100% - 6.4em)*${x[3]/mx})`;i.append(u,`${x[3]} (${Math.round(x[3]/x[2]*100)}%)`);l.append(el('span','',Z[x[0]][0]+(st?'':' '+Z[x[0]][3])),i);return l}):[el('li','none','No highly rated restaurants match.')]));
+ const P=C.map((x,i)=>[i,x.states[st]?.price]).filter(x=>x[0]&&x[1]!=null).sort((a,b)=>b[1]-a[1]),pm=P[0]?.[1]||1;
+ $('psub').textContent=`Median item price by cuisine${st?' in '+where:''}. Click one to explore it.`;
+ $('prices').replaceChildren(...(P.length?P.map(([i,v])=>{const b=el('button'),q=el('i'),u=el('u');u.style.width=`calc((100% - 4em)*${v/pm})`;q.append(u,usd(v));b.append(el('span','',C[i].name),q);b.setAttribute('aria-pressed',i===cui);b.onclick=()=>{cui=cui===i?0:i;all()};return b}):[el('p','none','Too few menus here to compare.')]));
+ $('isub').textContent=`${cui?c.name+' restaurants':'Restaurants'} that list it, and its median price, across all states`;
+ $('items').replaceChildren(...c.items.map(([n,k,p])=>{const l=el('li');l.append(el('span','',n),el('span','',n0(k)),el('b','',usd(p)));return l}));map()}
+$('cui').onchange=e=>{cui=+e.target.value;all()};$('st').onchange=e=>{st=e.target.value;all()};$('reset').onclick=()=>{cui=0;st='';all()};
+all();let w0=$('map').clientWidth;const ro=new ResizeObserver(()=>{const w=$('map').clientWidth;if(w!==w0){w0=w;map()}});ro.observe($('map'))}
+</script></body></html>
